@@ -400,7 +400,7 @@
   /* ================= 画面 ================= */
   /* 背景板：下雪前的夜空（星带 + 微光 + 金尘），cover 铺满；代码栏与前景粒子不受影响 */
   var skyImg = new Image();
-  skyImg.src = 'assets/sky-demo.png?v=1';
+  skyImg.src = 'assets/sky-demo.jpg?v=1';
   /* 花环开始下坠后，舞台画布转透明，夜空改由 #skyBg 独立层垫底，
      这样 demo 雪层（z1）在舞台（z2）之下，下落的花环粒子能和雪同框 */
   var skyHandedOff = false;

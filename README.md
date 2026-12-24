@@ -87,7 +87,7 @@ christmas/
 │   └── assets/           打包后的 JS / CSS / HDRI 环境光数据
 ├── mediapipe/            手势模型与 wasm（gesture_recognizer.task 等）
 ├── assets/
-│   ├── sky-demo.png      夜空背景板
+│   ├── sky-demo.jpg      夜空背景板
 │   └── firework.wav      烟花音效
 ├── 启动.bat              一键起本地服务并打开页面
 └── 使用说明.md            面向观看者的简短说明

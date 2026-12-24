@@ -8,3 +8,6 @@ desktop.ini
 
 # demo-tree 里的 mediapipe 是本地目录联接（指向根目录 mediapipe/），不入库
 demo-tree/mediapipe/
+
+# 背景图的高清原稿，线上用压缩后的 sky-demo.jpg
+assets/sky-demo.png
