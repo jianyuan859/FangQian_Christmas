@@ -26,6 +26,38 @@
     }
   } catch (e) {}
 
+  /* 内页这套 AI 手势用不到（手势统一走父页面），但打包代码仍会去拉 mediapipe 的 wasm，
+     部署后这些文件并不在仓库里，会持续 404 并占着网络与主线程。这里直接掐掉请求源头。 */
+  (function () {
+    var isMp = function (s) { return typeof s === 'string' && s.indexOf('mediapipe') >= 0; };
+    try {
+      var of = window.fetch;
+      window.fetch = function (u) {
+        var url = typeof u === 'string' ? u : (u && u.url) || '';
+        if (isMp(url)) return Promise.reject(new Error('mediapipe disabled'));
+        return of.apply(this, arguments);
+      };
+    } catch (e) {}
+    try {
+      var oAppend = Node.prototype.appendChild;
+      Node.prototype.appendChild = function (n) {
+        if (n && n.tagName === 'SCRIPT' && isMp(n.src)) {
+          return oAppend.call(this, document.createElement('script'));
+        }
+        return oAppend.apply(this, arguments);
+      };
+    } catch (e) {}
+    try {
+      var oInsert = Node.prototype.insertBefore;
+      Node.prototype.insertBefore = function (n, ref) {
+        if (n && n.tagName === 'SCRIPT' && isMp(n.src)) {
+          return oInsert.call(this, document.createElement('script'), ref);
+        }
+        return oInsert.apply(this, arguments);
+      };
+    } catch (e) {}
+  })();
+
   /* ------------------------------------------------------------------
      兜底：本机实测（真实屏幕抓帧统计）大约每 20~30 秒会有 1 帧整块画布发黑，
      未改动的原始文件同样如此 —— 属于显卡/合成层的偶发黑帧，不是页面逻辑。
