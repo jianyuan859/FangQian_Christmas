@@ -167,17 +167,49 @@
     } catch (e) {}
   }
 
+  /* 模型有 8MB 左右，直接交给 MediaPipe 去拉会长时间没有任何反馈，
+     这里先自己下载一遍（能报进度），再喂一个 blob 地址给它 */
+  function fetchModel(url, onPct) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.responseType = 'blob';
+      xhr.onprogress = function (e) {
+        if (onPct && e.lengthComputable && e.total) onPct(e.loaded / e.total);
+      };
+      xhr.onload = function () {
+        if (xhr.status === 200 || xhr.status === 0) {
+          try { resolve(URL.createObjectURL(xhr.response)); } catch (err) { reject(err); }
+        } else { reject(new Error('模型下载失败 HTTP ' + xhr.status)); }
+      };
+      xhr.onerror = function () { reject(new Error('模型下载失败（网络）')); };
+      xhr.send();
+    });
+  }
+
   function startRecognizer() {
-    import(HERE + 'mediapipe/vision_bundle.mjs').then(function (V) {
-      return V.FilesetResolver.forVisionTasks(HERE + 'mediapipe/wasm').then(function (fileset) {
-        function make(delegate) {
-          return V.GestureRecognizer.createFromOptions(fileset, {
-            baseOptions: { modelAssetPath: HERE + 'mediapipe/gesture_recognizer.task', delegate: delegate },
-            runningMode: 'VIDEO',
-            numHands: 1
-          });
-        }
-        return make('GPU').catch(function () { return make('CPU'); });
+    var modelUrl = HERE + 'mediapipe/gesture_recognizer.task';
+    setStatus('正在下载模型… 0%', '');
+    fetchModel(modelUrl, function (p) {
+      setStatus('正在下载模型… ' + Math.round(p * 100) + '%', '');
+    }).catch(function () {
+      /* 预取失败就退回让 MediaPipe 自己取，不阻断流程 */
+      return modelUrl;
+    }).then(function (modelPath) {
+      setStatus('正在编译 AI…', '');
+      return import(HERE + 'mediapipe/vision_bundle.mjs').then(function (V) {
+        return V.FilesetResolver.forVisionTasks(HERE + 'mediapipe/wasm').then(function (fileset) {
+          function make(delegate) {
+            return V.GestureRecognizer.createFromOptions(fileset, {
+              baseOptions: { modelAssetPath: modelPath, delegate: delegate },
+              runningMode: 'VIDEO',
+              numHands: 1
+            });
+          }
+          /* 手机上 GPU 初始化常常要等很久甚至直接失败，直接用 CPU 更稳更快 */
+          if (MOBILE) return make('CPU');
+          return make('GPU').catch(function () { return make('CPU'); });
+        });
       });
     }).then(function (rec) {
       if (closed) { try { rec.close(); } catch (e) {} return; }

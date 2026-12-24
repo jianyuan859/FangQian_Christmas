@@ -62,6 +62,9 @@
   ];
   var themeIdx = 0;
   function P() { return PALETTES[themeIdx]; }
+  /* 三维树（demo iframe）里的配色索引：与 PALETTES 一一对应
+     流金翡翠 -> 0，粉雪玫瑰 -> 4，冰晶极光 -> 1 */
+  var DEMO_PAL = [0, 4, 1];
 
   /* ---------- 状态 ---------- */
   var W = 0, H = 0, DPR = 1;
@@ -372,7 +375,9 @@
     if (!TOUCH) return 1;
     try {
       var d = window.devicePixelRatio || 1;
-      d = Math.min(d, 2, Math.sqrt(800000 / Math.max(1, window.innerWidth * window.innerHeight)));
+      /* 手机性能优先：像素比封到 1.5、总像素封到 60 万，
+         再高在小屏上看不出差别，只会把帧率拖下去 */
+      d = Math.min(d, 1.5, Math.sqrt(600000 / Math.max(1, window.innerWidth * window.innerHeight)));
       return Math.max(1, Math.round(d * 100) / 100);
     } catch (e) { return 1; }
   }
