@@ -1,0 +1,10 @@
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.log
+
+# demo-tree 里的 mediapipe 是本地目录联接（指向根目录 mediapipe/），不入库
+demo-tree/mediapipe/

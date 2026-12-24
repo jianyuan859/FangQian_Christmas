@@ -1,0 +1,106 @@
+/* ============ 基础 ============ */
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#04080a;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color:#efe9dd;-webkit-tap-highlight-color:transparent}
+
+#skyBg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;
+  opacity:0;pointer-events:none}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;z-index:2}
+#stage.dragging{cursor:grabbing}
+
+/* 全景之后的烟花层：透明画布 + screen 混合，只加光、不压暗，压在树与雪地之上 */
+#fw{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;
+  mix-blend-mode:screen;opacity:0;animation:fwIn 1.2s ease forwards}
+@keyframes fwIn{to{opacity:1}}
+
+#vignette{position:fixed;inset:0;z-index:4;pointer-events:none;
+  background:radial-gradient(125% 92% at 50% 46%,rgba(0,0,0,0) 40%,rgba(0,0,0,.55) 88%,rgba(0,0,0,.72) 100%)}
+
+/* ============ 左侧代码栏 ============ */
+#codebar{position:fixed;left:0;top:0;bottom:0;width:33.3333%;z-index:3;pointer-events:none;
+  opacity:0;transition:opacity .8s linear;
+  -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,1) 9%,rgba(0,0,0,1) 91%,rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,1) 9%,rgba(0,0,0,1) 91%,rgba(0,0,0,0) 100%)}
+#codeCanvas{display:block;width:100%;height:100%}
+#codebar{width:58%}
+#codebar.on{opacity:.86}
+
+/* ============ HUD：右上角配色按钮，全程常驻 ============ */
+#hud{position:fixed;right:clamp(12px,1.8vw,24px);top:clamp(12px,2vh,22px);left:auto;bottom:auto;
+  transform:none;z-index:14;display:flex;gap:8px;opacity:1;transition:none;pointer-events:auto}
+#hud button{font:inherit;font-size:12.5px;color:#efe9dd;cursor:pointer;min-height:34px;
+  padding:7px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.22);
+  background:rgba(12,18,24,.34);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+  letter-spacing:.06em;
+  transition:background .18s,border-color .18s,transform .12s}
+#hud button:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.38)}
+#hud button:active{transform:translateY(1px)}
+
+/* 花环中央的手写体祝词 */
+#wreathTitle {
+  position: fixed; left: 50%; top: 47%;
+  transform: translate(-50%, -50%);
+  font-family: "WreathScript", "Pinyon Script", "Apple Chancery", "Segoe Script", cursive;
+  font-size: clamp(40px, 10.5vw, 96px);
+  line-height: 1.5; white-space: nowrap; margin: 0; font-weight: 400;
+  letter-spacing: normal; text-indent: 0; text-align: center;
+  width: min(94%, 760px); padding: 0 10px;
+  color: #fffaf2;
+  text-shadow: 0 0 18px rgba(255, 222, 166, .55), 0 0 52px rgba(255, 190, 96, .3), 0 2px 22px rgba(0, 0, 0, .62);
+  pointer-events: none; opacity: 0; z-index: 9;
+  transition: none;
+}
+#wreathTitle.show { opacity: 1; transform: translate(-50%, -50%); }
+
+/* 三维树 iframe：镜头不被拖偏，旋转由父页面下发转速 */
+#demoLayer{pointer-events:none}
+
+/* ================= 烟花之后的祝福文字：整屏居中的打字机层 ================= */
+#bless{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;opacity:0;transition:opacity 1.15s ease}
+#bless.on{opacity:1}
+#bless.out{opacity:0;transition:opacity 2.4s ease}
+.bl-wrap{width:min(1180px,86vw);text-align:left;white-space:normal;
+  padding:0 clamp(10px,1.4vw,22px);
+  background:none;border:0;box-shadow:none;
+  font-family:"WreathScript","STXingkai","华文行楷","KaiTi","楷体","STKaiti","Kaiti SC","SimSun",serif;
+  font-size:clamp(20px,2.1vw,31px);line-height:1.98;letter-spacing:.04em;
+  color:rgba(255,255,255,.5);
+  text-shadow:0 2px 22px rgba(0,6,12,.92),0 1px 3px rgba(0,0,0,.55),0 0 1px rgba(255,255,255,.3)}
+/* 每行高度固定：文字一行行打出来时整块不会上下挪动 */
+.bl-line{margin:0;text-indent:0;white-space:pre-wrap;min-height:1.98em}
+.bl-hi{letter-spacing:.12em}
+.bl-gap{height:.62em;min-height:.62em}
+.bl-p{text-indent:2em}
+.bl-sign{text-align:right;margin-top:.55em;font-size:.92em;letter-spacing:.02em;color:rgba(255,250,240,.7)}
+.bl-caret{display:inline-block;width:.06em;height:1em;margin-left:.09em;vertical-align:-.12em;
+  background:rgba(255,255,255,.86);box-shadow:0 0 12px rgba(255,238,206,.95);
+  animation:blCaret .92s steps(1) infinite}
+@keyframes blCaret{0%,54%{opacity:1}55%,100%{opacity:0}}
+
+/* 净化：只留景象 */
+body.ui-clean #hud{display:none!important}
+
+/* ================= 手机 / 平板：整屏适配 ================= */
+@media (max-width: 820px), (pointer: coarse) {
+  html, body { height: 100dvh; }
+  /* 代码栏在窄屏收窄，别把主体顶到一边 */
+  #codebar { width: 52%; }
+  #codebar.on { opacity: .8; }
+  /* 花环题字 / 打字机祝福按屏宽缩放 */
+  #wreathTitle { font-size: clamp(28px, 12vw, 72px); width: 96%; }
+  #bless { padding: 0; }
+  .bl-wrap { width: 92vw; font-size: clamp(15px, 4.2vw, 21px); line-height: 1.9; padding: 0 2px; }
+  .bl-line { min-height: 1.9em; }
+  /* 顶栏按钮留出刘海 / 圆角安全区，触控高度达标 */
+  #hud { right: max(10px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + 10px); }
+  #hud button { font-size: 12.5px; min-height: 38px; padding: 8px 15px; }
+  #vignette { background: radial-gradient(120% 92% at 50% 44%, rgba(0,0,0,0) 42%, rgba(0,0,0,.5) 90%, rgba(0,0,0,.68) 100%); }
+}
+
+/* 手机竖屏：代码栏再收一点，画面主体居中 */
+@media (max-width: 820px) and (orientation: portrait) {
+  #codebar { width: 58%; }
+  #codebar.on { opacity: .72; }
+}

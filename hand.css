@@ -1,0 +1,225 @@
+/* ==========================================================================
+   手势交互层样式（与 hand.js 配套，可整块摘除）
+   右上角：手势面板（配色按钮下方）
+   左上角：净化按钮 / 净化后的极淡恢复钮
+   ========================================================================== */
+
+/* ---------- 右上角面板 ---------- */
+#hgPanel {
+  position: fixed;
+  right: clamp(12px, 1.8vw, 24px);
+  top: calc(clamp(12px, 2vh, 22px) + 46px);
+  z-index: 30;
+  width: 268px;
+  padding: 12px 14px 13px;
+  border-radius: 15px;
+  background: rgba(8, 18, 20, .5);
+  border: 1px solid rgba(160, 220, 210, .16);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .05);
+  -webkit-backdrop-filter: blur(13px) saturate(115%);
+  backdrop-filter: blur(13px) saturate(115%);
+  color: rgba(234, 248, 243, .9);
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  user-select: none;
+}
+
+.hg-head { display: flex; align-items: center; gap: 9px; }
+#hgVid {
+  width: 38px; height: 38px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(160, 220, 210, .22);
+  transition: opacity .3s ease;
+  opacity: .35;
+}
+#hgPanel.live #hgVid { opacity: 1; }
+.hg-hd {
+  display: flex; align-items: center; gap: 7px;
+  min-width: 0; flex: 1;
+  font-size: 12.5px;
+  letter-spacing: .03em;
+  color: rgba(226, 244, 238, .86);
+}
+.hg-hd span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hg-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  flex: none;
+  background: rgba(190, 220, 214, .42);
+  box-shadow: 0 0 7px rgba(190, 220, 214, .45);
+}
+.hg-dot.ok { background: #6fe3b0; box-shadow: 0 0 10px rgba(111, 227, 176, .95); }
+.hg-dot.act { background: #ffd88a; box-shadow: 0 0 12px rgba(255, 216, 138, 1); }
+.hg-dot.bad { background: #ff8f7a; box-shadow: 0 0 10px rgba(255, 143, 122, .95); }
+#hgOff {
+  width: 20px; height: 20px;
+  flex: none;
+  border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .07);
+  color: rgba(230, 245, 240, .7);
+  font-size: 13px; line-height: 1;
+  cursor: pointer; padding: 0;
+}
+#hgOff:hover { background: rgba(255, 255, 255, .16); }
+
+/* 手势说明 */
+.hg-list {
+  list-style: none;
+  margin: 11px 0 11px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .06);
+}
+.hg-list li {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 0;
+  font-size: 12.5px;
+  color: rgba(222, 240, 235, .82);
+}
+.hg-list li span { width: 18px; text-align: center; font-size: 14px; }
+.hg-list li b { font-weight: 400; color: #f1fbf7; letter-spacing: .02em; }
+.hg-list li em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 12px;
+  color: rgba(186, 212, 206, .72);
+}
+
+#hgOn {
+  width: 100%;
+  padding: 8px 0;
+  border-radius: 9px;
+  border: 1px solid rgba(150, 235, 205, .42);
+  background: rgba(96, 205, 168, .16);
+  color: #dffbef;
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: background .2s ease, opacity .2s ease;
+}
+#hgOn:hover { background: rgba(96, 205, 168, .28); }
+#hgOn:disabled { opacity: .5; cursor: default; }
+
+.hg-msg {
+  min-height: 0;
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: rgba(255, 186, 166, .92);
+}
+.hg-msg:empty { display: none; }
+
+/* ---------- 关掉手势后的入口胶囊 ---------- */
+#hgOpen {
+  position: fixed;
+  right: clamp(12px, 1.8vw, 24px);
+  top: calc(clamp(12px, 2vh, 22px) + 46px);
+  z-index: 30;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(8, 18, 20, .5);
+  border: 1px solid rgba(160, 220, 210, .18);
+  color: rgba(230, 246, 241, .86);
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12.5px;
+  letter-spacing: .06em;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+#hgOpen:hover { background: rgba(255, 255, 255, .12); }
+
+/* ---------- 左上角：净化 ---------- */
+#hgClean {
+  position: fixed;
+  left: clamp(12px, 1.8vw, 24px);
+  top: clamp(12px, 2vh, 22px);
+  z-index: 32;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(8, 18, 20, .42);
+  border: 1px solid rgba(255, 255, 255, .16);
+  color: rgba(238, 246, 243, .82);
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12.5px;
+  letter-spacing: .1em;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: background .2s ease, border-color .2s ease;
+}
+#hgClean:hover { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .34); }
+
+/* 净化后的极淡恢复钮：藏在左上角，鼠标移上去才明显 */
+#hgRestore {
+  position: fixed;
+  left: clamp(12px, 1.8vw, 24px);
+  top: clamp(12px, 2vh, 22px);
+  z-index: 32;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .09);
+  color: rgba(255, 255, 255, .28);
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 11.5px;
+  letter-spacing: .1em;
+  cursor: pointer;
+  opacity: .16;
+  transition: opacity .25s ease, background .25s ease, color .25s ease;
+}
+#hgRestore:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, .14);
+  color: rgba(255, 255, 255, .92);
+  border-color: rgba(255, 255, 255, .3);
+}
+
+/* ---------- 净化状态 ---------- */
+#hgRestore { display: none; }
+body.ui-clean #hgPanel,
+body.ui-clean #hgOpen,
+body.ui-clean #hgClean { display: none !important; }
+body.ui-clean #hgRestore { display: block; }
+
+/* ==========================================================================
+   手机适配：面板收窄、字号缩小、按钮加高（触控友好），并让开刘海安全区
+   ========================================================================== */
+@media (max-width: 820px), (pointer: coarse) {
+  #hgPanel {
+    width: min(86vw, 300px);
+    right: max(10px, env(safe-area-inset-right));
+    top: calc(env(safe-area-inset-top) + 60px);
+    padding: 10px 12px 11px;
+    font-size: 12px;
+    border-radius: 14px;
+  }
+  .hg-hd { font-size: 12px; }
+  .hg-list { margin: 9px 0 10px; padding: 6px 9px; }
+  .hg-list li { font-size: 12px; padding: 4px 0; }
+  .hg-list li em { font-size: 11.5px; }
+  #hgOn { padding: 11px 0; font-size: 13px; }
+  #hgVid { width: 34px; height: 34px; }
+  #hgOff { width: 26px; height: 26px; font-size: 15px; }
+  #hgOpen {
+    right: max(10px, env(safe-area-inset-right));
+    top: calc(env(safe-area-inset-top) + 60px);
+    font-size: 12.5px; padding: 9px 14px;
+  }
+  #hgClean {
+    left: max(10px, env(safe-area-inset-left));
+    top: calc(env(safe-area-inset-top) + 10px);
+    font-size: 13px; padding: 9px 16px;
+  }
+  #hgRestore {
+    left: max(10px, env(safe-area-inset-left));
+    top: calc(env(safe-area-inset-top) + 10px);
+    padding: 8px 14px; font-size: 12px;
+  }
+}

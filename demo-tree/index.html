@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN" translate="no">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="google" content="notranslate" />
+<title>圣诞树 · 雪地</title>
+<script>
+  /* ------------------------------------------------------------------
+     只保留「圣诞树 + 雪地 + 缓慢旋转」。
+     1) 屏蔽摄像头等权限弹窗
+     2) 只留 canvas，其余 DOM（按钮、图例、提示、文字）全部隐藏
+     3) 锁死键盘/滚轮/指针，避免误触改变形态（保持 ASSEMBLED 成树态）
+     4) 强制 dpr=1：参考页原本按系统缩放渲染 1.5~2 倍缓冲再缩回窗口，
+        雪点会被重采样成"一闪一闪"的噪点，1:1 之后又清晰又不闪
+     ------------------------------------------------------------------ */
+  try {
+    /* 跟随系统缩放渲染（原版行为），只封顶 2，保证放大看树时依然清晰 */
+    var __dpr0 = window.devicePixelRatio || 1;
+    Object.defineProperty(window, 'devicePixelRatio', { get: function () { return 1; }, configurable: true });
+  } catch (e) {}
+  try {
+    if (navigator.mediaDevices) {
+      navigator.mediaDevices.getUserMedia = function () { return Promise.reject(new Error('camera disabled')); };
+      navigator.mediaDevices.enumerateDevices = function () { return Promise.resolve([]); };
+    }
+  } catch (e) {}
+
+  /* ------------------------------------------------------------------
+     兜底：本机实测（真实屏幕抓帧统计）大约每 20~30 秒会有 1 帧整块画布发黑，
+     未改动的原始文件同样如此 —— 属于显卡/合成层的偶发黑帧，不是页面逻辑。
+     这里把"清成纯黑"改成"清成天空色"：万一流到屏幕上的是一帧空白，
+     看到的也只是一瞬深墨绿的天色，而不是整块黑掉"眨眼"。
+     只对默认帧缓冲生效，后期处理内部的离屏缓冲保持纯黑，不影响辉光。
+     ------------------------------------------------------------------ */
+  (function () {
+    var SKY = [0.024, 0.075, 0.086];
+    function patch(C) {
+      if (!C || !C.prototype || !C.prototype.clear) return;
+      var P = C.prototype;
+      if (P.__xmasClearPatched) return;
+      P.__xmasClearPatched = true;
+      var origClear = P.clear;
+      var origBind = P.bindFramebuffer;
+      var origClearColor = P.clearColor;
+      /* 用 bindFramebuffer 的调用来跟踪"当前画到哪"，避免每次 clear 都做
+         getParameter（那是同步 GPU 查询，一次 1ms 量级，多 pass 时直接把帧拖垮） */
+      var bound = new WeakMap();
+      P.bindFramebuffer = function (target, fb) {
+        bound.set(this, fb);
+        return origBind.call(this, target, fb);
+      };
+      P.clearColor = function (r, g, b, a) {
+        this.__cc = [r, g, b, a];
+        return origClearColor.call(this, r, g, b, a);
+      };
+      P.clear = function (mask) {
+        try {
+          var fb = bound.get(this);
+          if (fb === null || fb === undefined || fb === 0) {   /* 只对默认帧缓冲生效 */
+            var c = this.__cc;
+            var r0 = c ? c[0] : 0, g0 = c ? c[1] : 0, b0 = c ? c[2] : 0, a0 = c ? c[3] : 0;
+            if (r0 < 0.02 && g0 < 0.02 && b0 < 0.02) {
+              origClearColor.call(this, SKY[0], SKY[1], SKY[2], a0);
+              var r = origClear.call(this, mask);
+              origClearColor.call(this, r0, g0, b0, a0);
+              return r;
+            }
+          }
+        } catch (e) {}
+        return origClear.call(this, mask);
+      };
+    }
+    patch(window.WebGLRenderingContext);
+    patch(window.WebGL2RenderingContext);
+  })();
+
+  /* 万一声卡/显卡丢了 WebGL 上下文，自动重载一次，避免停在黑屏 */
+  document.addEventListener('webglcontextlost', function () {
+    setTimeout(function () { location.reload(); }, 900);
+  }, true);
+
+  /* 只拦键盘（空格会切换散开、1-5 换配色、f/b/v/s 会改形态），
+     鼠标拖拽、滚轮缩放在 canvas 上照常放行 —— 保留原版的自由转视角 */
+  function blockKey(e) {
+    var k = (e.key || '').toLowerCase();
+    if (k === ' ' || (k >= '1' && k <= '5') || 'f b v s r d h'.split(' ').indexOf(k) >= 0) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }
+  ['keydown', 'keyup', 'keypress'].forEach(function (k) {
+    window.addEventListener(k, blockKey, true);
+  });
+
+  function keepOnlyCanvas() {
+    var cv = document.querySelector('canvas');
+    if (!cv) return;
+    var all = document.querySelectorAll('body *');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.tagName === 'CANVAS') continue;
+      if (el.contains(cv)) continue;                 /* canvas 的祖先保留 */
+      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'LINK') continue;
+      el.style.display = 'none';
+    }
+    /* 祖先上的 transform/filter/opacity/mask 等会让画面跑偏，
+       更会让 Chromium 额外开离屏缓冲去合成 WebGL 画面 —— 那正是"偶尔整屏黑一下"的来源，
+       这里全部清成普通块 */
+    var p = cv.parentElement;
+    while (p && p !== document.documentElement) {
+      p.style.transform = 'none';
+      p.style.translate = 'none';
+      p.style.rotate = 'none';
+      p.style.scale = 'none';
+      p.style.filter = 'none';
+      p.style.backdropFilter = 'none';
+      p.style.webkitBackdropFilter = 'none';
+      p.style.opacity = '1';
+      p.style.mixBlendMode = 'normal';
+      p.style.isolation = 'auto';
+      p.style.mask = 'none';
+      p.style.webkitMask = 'none';
+      p.style.clipPath = 'none';
+      p.style.contain = 'none';
+      p.style.willChange = 'auto';
+      p.style.position = 'static';
+      p.style.margin = '0';
+      p.style.padding = '0';
+      p.style.width = '100%';
+      p.style.height = '100%';
+      p.style.overflow = 'visible';
+      p = p.parentElement;
+    }
+    /* 画布直接铺满视口：之前右侧那条"天空色黑边"就是 canvas 比窗口窄了几像素露出来的 */
+    cv.style.position = 'fixed';
+    cv.style.left = '0';
+    cv.style.top = '0';
+    cv.style.width = '100vw';
+    cv.style.height = '100vh';
+    cv.style.zIndex = '1';
+    p = null;
+    document.body.style.margin = '0';
+    document.body.style.padding = '0';
+    document.body.style.overflow = 'hidden';
+    document.body.style.background = '#08161a';
+    document.documentElement.style.background = '#08161a';
+    document.body.style.backgroundImage =
+      'linear-gradient(180deg,#04090d 0%,#071417 45%,#0a2018 100%)';
+    document.body.style.backgroundAttachment = 'fixed';
+  }
+
+  /* keepOnlyCanvas 只清 body 的直接子级；参考件自己那套 UI（按钮栏、提示、DEBUG 面板、
+     摄像头不可用的红色报错框）挂在 #root 里面，是 canvas 的兄弟，会在某些操作后冒出来。
+     这里把所有"不包含 canvas"的元素统统收掉，canvas 的祖先链保留。 */
+  function hideAllUI() {
+    var cvs = document.querySelectorAll('canvas');
+    if (!cvs.length) return;
+    function holdsCanvas(el) {
+      for (var k = 0; k < cvs.length; k++) { if (el.contains(cvs[k])) return true; }
+      return false;
+    }
+    var all = document.querySelectorAll('body *');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.tagName === 'CANVAS') continue;
+      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'LINK') continue;
+      if (holdsCanvas(el)) continue;                  /* canvas 的祖先链保留 */
+      if (el.style.getPropertyValue('display') === 'none' && el.style.getPropertyPriority('display') === 'important') continue;
+      el.style.setProperty('display', 'none', 'important');
+    }
+  }
+  (function watchUI() {
+    var timer = null;
+    function kick() {
+      if (timer) return;
+      timer = setTimeout(function () { timer = null; hideAllUI(); }, 240);
+    }
+    function boot() {
+      try {
+        new MutationObserver(kick).observe(document.body, { childList: true, subtree: true });
+      } catch (e) {}
+    }
+    if (document.body) boot();
+    else document.addEventListener('DOMContentLoaded', boot);
+    /* React 重渲染可能把 inline style 覆盖回来，所以高频兜底一次（遍历几百个节点，代价可忽略） */
+    setInterval(hideAllUI, 300);
+  })();
+
+  window.addEventListener('DOMContentLoaded', function () {
+    var st = document.createElement('style');
+    st.textContent = 'html,body{margin:0;padding:0;overflow:hidden;background:#06111d}' +
+                     '#root{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;overflow:hidden}' +
+                     '#root div{width:100%!important;height:100%!important}' +
+                     /* canvas 保持普通合成（不额外提升图层）：
+                        强制 translateZ(0)/will-change 会让 Chromium 为 WebGL 单开一个图层，
+                        图层交换时反而更容易整屏黑一下 */
+                     'canvas{background:#010308}' +
+                     /* 雪点/星点在原生分辨率下会硬跳，开一点平滑 */
+                     'canvas{image-rendering:auto}';
+    document.head.appendChild(st);
+  });
+
+  window.addEventListener('load', function () {
+    keepOnlyCanvas();
+    hideAllUI();
+    setTimeout(keepOnlyCanvas, 300);
+    setTimeout(keepOnlyCanvas, 1200);
+    setTimeout(keepOnlyCanvas, 2500);
+    setTimeout(hideAllUI, 400);
+    setTimeout(hideAllUI, 1400);
+    setTimeout(hideAllUI, 3000);
+  });
+</script>
+<script>
+  /* 把树的长成进度报给父页面：file:// 下 iframe 是独立不透明源，父级读不到本页变量，
+     只能用 postMessage 单向通报，父页面据此在「全景拉远完成」后开始放烟花 */
+  (function () {
+    var last = -1;
+    function tick() {
+      try {
+        var g = window.__tg;
+        if (typeof g === 'number' && Math.abs(g - last) > 0.004) {
+          last = g;
+          parent.postMessage({ xmasTreeG: g }, '*');
+        }
+      } catch (e) {}
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
+
+  /* 接收父页面的旋转速度指令：树的角度不再靠鼠标拖拽（拖拽会把镜头带跑偏成黑屏），
+     改由父页面按手势/鼠标给出转速，树只绕自己的轴转，永远转不丢 */
+  window.addEventListener('message', function (ev) {
+    var d = ev.data;
+    if (!d) return;
+    if (typeof d.xmasYawSpd === 'number') window.__yawSpd = d.xmasYawSpd;
+    /* 手势用到的三个动效通道：散开 / 聚拢 / 重新生长（由父页 postMessage 触发） */
+    if (d.xmasBurst) window.__burstN = (window.__burstN || 0) + 1;
+    if (d.xmasGather) window.__gatherN = (window.__gatherN || 0) + 1;
+    if (d.xmasRegrow) window.__regrowN = (window.__regrowN || 0) + 1;
+    if (typeof d.xmasPal !== 'number') return;
+    var tries = 0;
+    (function apply() {
+      if (typeof window.__setPal === 'function') { window.__setPal(d.xmasPal); return; }
+      if (tries++ < 40) setTimeout(apply, 120);
+    })();
+  });
+</script>
+<script>
+  /* hdr-data.js 是 2.3MB 的 base64 内联 HDR（只为 file:// 兜底）。
+     http 下直接读 hdri/night.hdr 就行，省掉这段解析，减小挂载瞬间的卡顿 */
+  if (location.protocol === 'file:') {
+    document.write('<script defer src="./assets/hdr-data.js"><\/script>');
+  }
+</script>
+<script defer src="./assets/hdr-shim.js"></script>
+<script defer src="./assets/index-pXNAk_5A.js"></script>
+<link rel="stylesheet" href="./assets/index-BzKHK-pv.css">
+</head>
+<body>
+<div id="root"></div>
+</body>
+</html>

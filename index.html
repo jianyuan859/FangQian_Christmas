@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>无垠星海</title>
+<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="hand.css?v=4">
+<link rel="stylesheet" href="font.css">
+<!-- 提前把三维树那一套资源拉进缓存，等真正挂载时不再等网络，卡顿窗口更可控 -->
+<link rel="prefetch" href="demo-tree/index.html">
+<link rel="prefetch" href="demo-tree/assets/index-pXNAk_5A.js">
+<link rel="prefetch" href="demo-tree/hdri/night.hdr">
+</head>
+<body data-theme="jade">
+
+<!-- 交接期独立夜空层：花环下落时舞台画布转透明，由这层垫底，demo 雪层在其之上、花环粒子在最前 -->
+<img id="skyBg" src="assets/sky-demo.png?v=2" alt="">
+
+<canvas id="stage"></canvas>
+
+<!-- 左侧半屏代码栏 -->
+<div id="codebar" class="on"><canvas id="codeCanvas"></canvas></div>
+
+<div id="vignette"></div>
+
+<div id="hud">
+  <button id="btnTheme" type="button">配色 · 流金翡翠</button>
+</div>
+
+<div id="wreathTitle">Merry Christmas</div>
+
+<!-- 手势交互层：右上角面板 + 左上角净化按钮，不阻塞主时间轴 -->
+<script src="js/hand.js?v=4"></script>
+<script src="js/galaxy.js?v=165"></script>
+</body>
+</html>
