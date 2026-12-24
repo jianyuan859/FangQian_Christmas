@@ -15,9 +15,14 @@
         雪点会被重采样成"一闪一闪"的噪点，1:1 之后又清晰又不闪
      ------------------------------------------------------------------ */
   try {
-    /* 跟随系统缩放渲染（原版行为），只封顶 2，保证放大看树时依然清晰 */
+    /* 跟随系统缩放渲染，按设备封顶：桌面 1.5（放大看树不糊），触屏 1（手机吃不消） */
     var __dpr0 = window.devicePixelRatio || 1;
-    Object.defineProperty(window, 'devicePixelRatio', { get: function () { return 1; }, configurable: true });
+    var __coarse = false;
+    try { __coarse = matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) <= 560; } catch (e2) {}
+    var __dprCap = __coarse ? 1 : 1.5;
+    Object.defineProperty(window, 'devicePixelRatio', {
+      get: function () { return Math.min(__dpr0, __dprCap); }, configurable: true
+    });
   } catch (e) {}
   try {
     if (navigator.mediaDevices) {
@@ -268,6 +273,7 @@
     var d = ev.data;
     if (!d) return;
     if (typeof d.xmasYawSpd === 'number') window.__yawSpd = d.xmasYawSpd;
+    if (typeof d.xmasSpin === 'number') window.__xmasSpinOn = d.xmasSpin > 0;
     /* 手势用到的三个动效通道：散开 / 聚拢 / 重新生长（由父页 postMessage 触发） */
     if (d.xmasBurst) window.__burstN = (window.__burstN || 0) + 1;
     if (d.xmasGather) window.__gatherN = (window.__gatherN || 0) + 1;
@@ -281,6 +287,49 @@
   });
 </script>
 <script>
+  /* 相机守卫 ------------------------------------------------------------------
+     原版是"相机绕着树自动环游"，转到树背后只剩一片黑；手动拖着拖着也能把镜头
+     拖到雪地外面，一样全黑，而且拖回来也回不去。这里把视角锁在一个安全的环绕区间：
+       水平  base ± 0.85rad，到边自动反向，来回慢慢摆（看上去还是"在转"）
+       俯仰  1.05 ~ 1.66rad：能抬头看树顶，也不会钻到雪面以下
+       距离  56 ~ 132：能拉近看粒子细节、也能拉远看全景，但退不到没有内容的黑区
+     另外关掉平移，避免把画面拖出雪地。__orbit 是 bundle 里 OrbitControls 的实例。 */
+  (function () {
+    var o = null, base = 0, prevAz = null;
+    window.__xmasSpinOn = true;
+    var SAFE = 0.85;
+    function tick() {
+      if (!o) return;
+      if (window.__xmasSpinOn === false) {
+        if (o.autoRotate) o.autoRotate = false;
+        prevAz = null;
+        return;
+      }
+      if (!o.autoRotate) { o.autoRotate = true; }
+      var a = o.getAzimuthalAngle();
+      /* 只靠角度是否"卡住不动"来判断到边界：到底就掉头，来回摆，永不转到背面 */
+      if (prevAz !== null && Math.abs(a - prevAz) < 0.0006 && Math.abs(a) >= SAFE - 0.06) {
+        o.autoRotateSpeed = -(o.autoRotateSpeed || 0.45);
+      }
+      prevAz = a;
+    }
+    function boot() {
+      o = window.__orbit;
+      if (!o) { setTimeout(boot, 200); return; }
+      base = o.getAzimuthalAngle();
+      o.minAzimuthAngle = base - SAFE;
+      o.maxAzimuthAngle = base + SAFE;
+      o.minPolarAngle = 1.05;
+      o.maxPolarAngle = 1.66;
+      o.minDistance = 56;
+      o.maxDistance = 132;
+      o.enablePan = false;
+      setInterval(tick, 120);
+    }
+    boot();
+  })();
+</script>
+<script>
   /* hdr-data.js 是 2.3MB 的 base64 内联 HDR（只为 file:// 兜底）。
      http 下直接读 hdri/night.hdr 就行，省掉这段解析，减小挂载瞬间的卡顿 */
   if (location.protocol === 'file:') {
@@ -288,7 +337,7 @@
   }
 </script>
 <script defer src="./assets/hdr-shim.js"></script>
-<script defer src="./assets/index-pXNAk_5A.js"></script>
+<script defer src="./assets/index-pXNAk_5A.js?v=3"></script>
 <link rel="stylesheet" href="./assets/index-BzKHK-pv.css">
 </head>
 <body>

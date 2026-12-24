@@ -1912,6 +1912,8 @@
       if (dx + dy < 10 && performance.now() - st.t < 460) {
         treeSpd = Math.max(-4, Math.min(4, treeSpd + 1.8));
         pushYawToDemo();
+        /* 点一下树：粒子短暂散开再自己聚合回来（和手势「张开手掌」同一个通道） */
+        try { DEMO_IF.contentWindow.postMessage({ xmasBurst: 1 }, '*'); } catch (e) {}
       }
       st = null;
     }
@@ -1933,6 +1935,7 @@
     treeFreeze = true;
     treeSpdSent = null;
     pushYawToDemo(true);
+    try { DEMO_IF.contentWindow.postMessage({ xmasSpin: 0 }, '*'); } catch (e) {}
   }
   /* 拖出来的转速会慢慢回到默认慢转，不会一直狂转；冻结后则一路收到 0 */
   setInterval(function () {    if (!stageIsDemo) return;
@@ -1987,7 +1990,7 @@
     if (t >= DEMO_PRELOAD_T && !DEMO_IF) {
       DEMO_IF = document.createElement('iframe');
       DEMO_IF.id = 'demoLayer';
-      DEMO_IF.src = 'demo-tree/index.html';
+      DEMO_IF.src = 'demo-tree/index.html?v=3';
       DEMO_IF.setAttribute('scrolling', 'no');
       DEMO_IF.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;border:0;' +
         'z-index:1;pointer-events:none;background:transparent;opacity:0;display:block;mix-blend-mode:normal;';
